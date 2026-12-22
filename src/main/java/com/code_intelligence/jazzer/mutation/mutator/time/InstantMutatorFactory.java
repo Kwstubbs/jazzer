@@ -16,7 +16,6 @@
 
 package com.code_intelligence.jazzer.mutation.mutator.time;
 
-import static com.code_intelligence.jazzer.mutation.combinator.MutatorCombinators.mutateProduct;
 import static com.code_intelligence.jazzer.mutation.combinator.MutatorCombinators.mutateThenMapToImmutable;
 
 import com.code_intelligence.jazzer.mutation.annotation.InRange;
@@ -35,8 +34,6 @@ final class InstantMutatorFactory implements MutatorFactory {
       new TypeHolder<
           @NotNull @InRange(min = -31_557_014_167_219_200L, max = 31_556_889_864_403_199L)
           Long>() {}.annotatedType();
-  private static final AnnotatedType NANO_OF_SECOND_TYPE =
-      new TypeHolder<@NotNull @InRange(min = 0, max = 999_999_999) Integer>() {}.annotatedType();
 
   @Override
   public Optional<SerializingMutator<?>> tryCreate(
@@ -45,11 +42,7 @@ final class InstantMutatorFactory implements MutatorFactory {
       return Optional.empty();
     }
 
-    return factory
-        .tryCreate(EPOCH_SECOND_TYPE)
-        .flatMap(
-            seconds ->
-                factory.tryCreate(NANO_OF_SECOND_TYPE).map(nanos -> mutateProduct(seconds, nanos)))
+    return TimeMutators.tryCreateSecondsAndNanos(EPOCH_SECOND_TYPE, factory)
         .map(
             product ->
                 mutateThenMapToImmutable(

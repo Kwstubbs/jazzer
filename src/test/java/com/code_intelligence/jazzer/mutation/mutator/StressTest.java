@@ -89,6 +89,7 @@ import java.lang.reflect.AnnotatedType;
 import java.lang.reflect.Array;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -830,6 +831,17 @@ public class StressTest {
             true,
             // Both halves start with special long values in 4/5 * 4/5 of initializations.
             distinctElementsRatio(0.25),
+            manyDistinctElements()),
+        arguments(
+            new TypeHolder<@NotNull Duration>() {}.annotatedType(),
+            "Duration",
+            true,
+            all(
+                distinctElementsRatio(0.30),
+                contains(
+                    Duration.ofSeconds(Long.MIN_VALUE),
+                    Duration.ZERO,
+                    Duration.ofSeconds(Long.MAX_VALUE, 999_999_999))),
             manyDistinctElements()),
         arguments(
             new TypeHolder<@NotNull Instant>() {}.annotatedType(),
