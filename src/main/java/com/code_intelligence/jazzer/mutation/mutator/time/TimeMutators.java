@@ -36,6 +36,7 @@ public final class TimeMutators {
 
   public static Stream<MutatorFactory> newFactories() {
     return Stream.of(
+        new DurationMutatorFactory(),
         new InstantMutatorFactory(),
         new LocalDateMutatorFactory(),
         new LocalDateTimeMutatorFactory(),
