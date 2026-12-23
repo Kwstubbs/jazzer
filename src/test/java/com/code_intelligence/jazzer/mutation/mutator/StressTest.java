@@ -98,6 +98,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -838,6 +839,13 @@ public class StressTest {
             // values.
             distinctElementsRatio(0.15),
             distinctElementsRatio(0.15)),
+        arguments(
+            new TypeHolder<@NotNull UUID>() {}.annotatedType(),
+            "UUID",
+            true,
+            // Both halves start with special long values in 4/5 * 4/5 of initializations.
+            distinctElementsRatio(0.25),
+            manyDistinctElements()),
         arguments(
             new TypeHolder<@NotNull @InRange(min = 0) Long>() {}.annotatedType(),
             "Long",

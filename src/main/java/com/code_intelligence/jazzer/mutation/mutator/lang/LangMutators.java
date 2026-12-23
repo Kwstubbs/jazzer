@@ -37,6 +37,7 @@ public final class LangMutators {
         new FloatingPointMutatorFactory(),
         new IntegralMutatorFactory(),
         new StringMutatorFactory(),
+        new UuidMutatorFactory(),
         new EnumMutatorFactory(),
         new InputStreamMutatorFactory(),
         new PrimitiveArrayMutatorFactory());

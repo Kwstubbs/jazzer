@@ -46,6 +46,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 public class ArgumentsMutatorFuzzTest {
@@ -153,6 +154,9 @@ public class ArgumentsMutatorFuzzTest {
 
   @SelfFuzzTest
   void fuzzTime(LocalDate date, LocalTime time, LocalDateTime dateTime) {}
+
+  @SelfFuzzTest
+  void fuzzUUID(@NotNull UUID uuid) {}
 
   @SelfFuzzTest
   void fuzz_Arrays(
