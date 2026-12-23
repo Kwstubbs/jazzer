@@ -40,6 +40,7 @@ public final class LangMutators {
         new BigDecimalMutatorFactory(),
         new UuidMutatorFactory(),
         new OptionalMutatorFactory(),
+        new UriMutatorFactory(),
         new StringMutatorFactory(),
         new EnumMutatorFactory(),
         new InputStreamMutatorFactory(),

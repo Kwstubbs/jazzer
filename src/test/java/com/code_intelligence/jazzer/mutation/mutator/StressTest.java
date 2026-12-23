@@ -89,6 +89,7 @@ import java.lang.reflect.AnnotatedType;
 import java.lang.reflect.Array;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -829,6 +830,12 @@ public class StressTest {
         arguments(
             new TypeHolder<@NotNull BigDecimal>() {}.annotatedType(),
             "BigDecimal",
+            false,
+            manyDistinctElements(),
+            manyDistinctElements()),
+        arguments(
+            new TypeHolder<@NotNull URI>() {}.annotatedType(),
+            "URI",
             false,
             manyDistinctElements(),
             manyDistinctElements()),
