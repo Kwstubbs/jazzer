@@ -16,6 +16,7 @@
 
 package com.code_intelligence.jazzer.mutation.mutator.aggregate;
 
+import static com.code_intelligence.jazzer.mutation.support.TestSupport.createOrThrow;
 import static com.code_intelligence.jazzer.mutation.support.TestSupport.mockPseudoRandom;
 import static com.google.common.truth.Truth.assertThat;
 
@@ -27,6 +28,7 @@ import com.code_intelligence.jazzer.mutation.support.TypeHolder;
 import com.code_intelligence.jazzer.mutation.utils.PropertyConstraint;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 @SuppressWarnings("unchecked")
@@ -156,6 +158,21 @@ class RecordMutatorTest {
       record = mutator.mutate(record, prng);
       assertThat(record).isEqualTo(new RecursiveTypesRecord(1, new RecursiveTypesRecord(0, null)));
       assertThat(mutator.detach(record)).isSameInstanceAs(record);
+    }
+  }
+
+  record OptionalNode(Optional<OptionalNode> next) {}
+
+  @Test
+  void recursiveOptionalStartsEmptyAndCanGrowOneNode() {
+    SerializingMutator<OptionalNode> mutator =
+        createOrThrow(
+            Mutators.newFactory(),
+            new TypeHolder<@NotNull(constraint = PropertyConstraint.RECURSIVE) OptionalNode>() {});
+    try (MockPseudoRandom prng = mockPseudoRandom(0)) {
+      OptionalNode leaf = mutator.init(prng);
+      assertThat(leaf.next()).isEqualTo(Optional.empty());
+      assertThat(mutator.mutate(leaf, prng)).isEqualTo(new OptionalNode(Optional.of(leaf)));
     }
   }
 

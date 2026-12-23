@@ -101,6 +101,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -604,6 +605,12 @@ public class StressTest {
             true,
             exactly(null, false, true),
             exactly(null, false, true)),
+        arguments(
+            new TypeHolder<Optional<Boolean>>() {}.annotatedType(),
+            "Nullable<Optional<Boolean>>",
+            true,
+            exactly(null, Optional.empty(), Optional.of(false), Optional.of(true)),
+            exactly(null, Optional.empty(), Optional.of(false), Optional.of(true))),
         arguments(
             new TypeHolder<@NotNull List<@NotNull Boolean>>() {}.annotatedType(),
             "List<Boolean>",

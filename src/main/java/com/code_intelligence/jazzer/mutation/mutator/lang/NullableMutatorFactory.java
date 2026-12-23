@@ -34,29 +34,44 @@ import java.util.Optional;
 import java.util.function.Predicate;
 
 final class NullableMutatorFactory implements MutatorFactory {
+  private static final int INVERSE_FREQUENCY_NULL = 100;
+
   private static boolean isNotNullAnnotation(Annotation annotation) {
     // There are many NotNull annotations in the wild (including our own) and we want to recognize
     // them all.
     return annotation.annotationType().getSimpleName().equals("NotNull");
   }
 
+  static boolean isNullable(AnnotatedType type) {
+    return !isPrimitive(type)
+        && stream(type.getAnnotations()).noneMatch(NullableMutatorFactory::isNotNullAnnotation);
+  }
+
   @Override
   public Optional<SerializingMutator<?>> tryCreate(
       AnnotatedType type, ExtendedMutatorFactory factory) {
-    if (isPrimitive(type)
-        || stream(type.getAnnotations()).anyMatch(NullableMutatorFactory::isNotNullAnnotation)) {
+    if (!isNullable(type)) {
       return Optional.empty();
     }
-    return factory.tryCreate(notNull(type)).map(NullableMutator::new);
+    return factory
+        .tryCreate(notNull(type))
+        .map(mutator -> new NullableMutator<>(mutator, INVERSE_FREQUENCY_NULL));
   }
 
-  private static final class NullableMutator<T> extends SerializingMutator<T> {
-    private static final int INVERSE_FREQUENCY_NULL = 100;
-
+  static final class NullableMutator<T> extends SerializingMutator<T> {
     private final SerializingMutator<T> mutator;
+    private final int inverseFrequencyNull;
+    private final int inverseFrequencyClear;
 
-    NullableMutator(SerializingMutator<T> mutator) {
+    NullableMutator(SerializingMutator<T> mutator, int inverseFrequencyNull) {
+      this(mutator, inverseFrequencyNull, inverseFrequencyNull);
+    }
+
+    NullableMutator(
+        SerializingMutator<T> mutator, int inverseFrequencyNull, int inverseFrequencyClear) {
       this.mutator = mutator;
+      this.inverseFrequencyNull = inverseFrequencyNull;
+      this.inverseFrequencyClear = inverseFrequencyClear;
     }
 
     @Override
@@ -78,7 +93,7 @@ final class NullableMutatorFactory implements MutatorFactory {
 
     @Override
     public T init(PseudoRandom prng) {
-      if (mutator.requiresRecursionBreaking() || prng.trueInOneOutOf(INVERSE_FREQUENCY_NULL)) {
+      if (mutator.requiresRecursionBreaking() || prng.trueInOneOutOf(inverseFrequencyNull)) {
         return null;
       } else {
         return mutator.init(prng);
@@ -89,7 +104,7 @@ final class NullableMutatorFactory implements MutatorFactory {
     public T mutate(T value, PseudoRandom prng) {
       if (value == null) {
         return mutator.init(prng);
-      } else if (prng.trueInOneOutOf(INVERSE_FREQUENCY_NULL)) {
+      } else if (prng.trueInOneOutOf(inverseFrequencyClear)) {
         return null;
       } else {
         return mutator.mutate(value, prng);
@@ -99,15 +114,15 @@ final class NullableMutatorFactory implements MutatorFactory {
     @Override
     public T crossOver(T value, T otherValue, PseudoRandom prng) {
       // Prefer to cross over actual values and only return null if
-      // both are null or at INVERSE_FREQUENCY_NULL probability.
+      // both are null or at the configured null frequency.
       if (value != null && otherValue != null) {
         return mutator.crossOver(value, otherValue, prng);
       } else if (value == null && otherValue == null) {
         return null;
-      } else if (prng.trueInOneOutOf(INVERSE_FREQUENCY_NULL)) {
+      } else if (prng.trueInOneOutOf(inverseFrequencyNull)) {
         return null;
       } else {
-        return value != null ? value : otherValue;
+        return value != null ? value : mutator.detach(otherValue);
       }
     }
 
