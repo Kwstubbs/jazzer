@@ -87,6 +87,7 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.lang.reflect.AnnotatedType;
 import java.lang.reflect.Array;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -845,6 +846,12 @@ public class StressTest {
             true,
             // Both halves start with special long values in 4/5 * 4/5 of initializations.
             distinctElementsRatio(0.25),
+            manyDistinctElements()),
+        arguments(
+            new TypeHolder<@NotNull Instant>() {}.annotatedType(),
+            "Instant",
+            true,
+            all(distinctElementsRatio(0.30), contains(Instant.MIN, Instant.EPOCH, Instant.MAX)),
             manyDistinctElements()),
         arguments(
             new TypeHolder<@NotNull @InRange(min = 0) Long>() {}.annotatedType(),

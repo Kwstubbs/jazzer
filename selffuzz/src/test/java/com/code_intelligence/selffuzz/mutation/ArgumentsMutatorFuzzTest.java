@@ -39,6 +39,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Method;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -157,6 +158,9 @@ public class ArgumentsMutatorFuzzTest {
 
   @SelfFuzzTest
   void fuzzUUID(@NotNull UUID uuid) {}
+
+  @SelfFuzzTest
+  void fuzzInstant(@NotNull Instant instant) {}
 
   @SelfFuzzTest
   void fuzz_Arrays(
