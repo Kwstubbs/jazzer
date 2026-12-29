@@ -158,13 +158,33 @@ public class ArgumentsMutatorFuzzTest {
   void fuzzTime(LocalDate date, LocalTime time, LocalDateTime dateTime) {}
 
   @SelfFuzzTest
-  void fuzzUUID(@NotNull UUID uuid) {}
+  void fuzzUUID(
+      UUID nullable, @NotNull @WithSize(max = 3) List<@NotNull UUID> list, @NotNull UUID last) {
+    assertArgumentConstraints(list, last);
+  }
 
   @SelfFuzzTest
-  void fuzzInstant(@NotNull Instant instant) {}
+  void fuzzInstant(
+      Instant nullable,
+      @NotNull @WithSize(max = 3) List<@NotNull Instant> list,
+      @NotNull Instant last) {
+    assertArgumentConstraints(list, last);
+  }
 
   @SelfFuzzTest
-  void fuzzDuration(@NotNull Duration duration) {}
+  void fuzzDuration(
+      Duration nullable,
+      @NotNull @WithSize(max = 3) List<@NotNull Duration> list,
+      @NotNull Duration last) {
+    assertArgumentConstraints(list, last);
+  }
+
+  private static <T> void assertArgumentConstraints(List<T> list, T last) {
+    assertThat(list).isNotNull();
+    assertThat(list.size()).isAtMost(3);
+    assertThat(list).doesNotContain(null);
+    assertThat(last).isNotNull();
+  }
 
   @SelfFuzzTest
   void fuzz_Arrays(
