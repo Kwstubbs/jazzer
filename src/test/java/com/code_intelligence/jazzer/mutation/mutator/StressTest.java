@@ -845,8 +845,7 @@ public class StressTest {
             new TypeHolder<@NotNull UUID>() {}.annotatedType(),
             "UUID",
             true,
-            // Both halves start with special long values in 4/5 * 4/5 of initializations.
-            distinctElementsRatio(0.25),
+            all(distinctElementsRatio(0.80), contains(new UUID(0, 0), new UUID(-1, -1))),
             manyDistinctElements()),
         arguments(
             new TypeHolder<@NotNull Duration>() {}.annotatedType(),

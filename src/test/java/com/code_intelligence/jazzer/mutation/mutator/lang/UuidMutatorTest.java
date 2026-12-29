@@ -41,6 +41,15 @@ class UuidMutatorTest {
           factory.createOrThrow(new TypeHolder<@NotNull UUID>() {}.annotatedType());
 
   @Test
+  void initializesBothHalvesFromUnrestrictedBits() {
+    try (MockPseudoRandom prng =
+        mockPseudoRandom(false, 0x0123456789abcdefL, 0xfedcba9876543210L)) {
+      assertThat(mutator.init(prng))
+          .isEqualTo(UUID.fromString("01234567-89ab-cdef-fedc-ba9876543210"));
+    }
+  }
+
+  @Test
   void preservesAllBitsInMostSignificantHalfFirstOrder() throws IOException {
     byte[] seed =
         ByteBuffer.allocate(16).putLong(0x0123456789abcdefL).putLong(0xfedcba9876543210L).array();

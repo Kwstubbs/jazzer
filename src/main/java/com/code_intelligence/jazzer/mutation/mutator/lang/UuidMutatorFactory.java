@@ -16,13 +16,14 @@
 
 package com.code_intelligence.jazzer.mutation.mutator.lang;
 
-import static com.code_intelligence.jazzer.mutation.combinator.MutatorCombinators.mutateProduct;
 import static com.code_intelligence.jazzer.mutation.combinator.MutatorCombinators.mutateThenMapToImmutable;
 
 import com.code_intelligence.jazzer.mutation.annotation.NotNull;
 import com.code_intelligence.jazzer.mutation.api.ExtendedMutatorFactory;
 import com.code_intelligence.jazzer.mutation.api.MutatorFactory;
+import com.code_intelligence.jazzer.mutation.api.PseudoRandom;
 import com.code_intelligence.jazzer.mutation.api.SerializingMutator;
+import com.code_intelligence.jazzer.mutation.combinator.ProductMutator;
 import com.code_intelligence.jazzer.mutation.support.TypeHolder;
 import java.lang.reflect.AnnotatedType;
 import java.util.Optional;
@@ -43,12 +44,28 @@ final class UuidMutatorFactory implements MutatorFactory {
         .map(
             longMutator ->
                 mutateThenMapToImmutable(
-                    mutateProduct(longMutator, longMutator),
+                    new UuidBitsMutator(longMutator),
                     parts -> new UUID((long) parts[0], (long) parts[1]),
                     uuid ->
                         new Object[] {
                           uuid.getMostSignificantBits(), uuid.getLeastSignificantBits()
                         },
                     inCycle -> "UUID"));
+  }
+
+  private static final class UuidBitsMutator extends ProductMutator {
+    UuidBitsMutator(SerializingMutator<?> half) {
+      super(half, half);
+    }
+
+    @Override
+    public Object[] init(PseudoRandom prng) {
+      // Pick edge cases for the whole UUID, not independently for each half.
+      if (prng.trueInOneOutOf(10)) {
+        long bits = prng.choice() ? 0L : -1L;
+        return new Object[] {bits, bits};
+      }
+      return new Object[] {prng.nextLong(), prng.nextLong()};
+    }
   }
 }

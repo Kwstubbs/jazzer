@@ -26,13 +26,13 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.function.Predicate;
 
-@SuppressWarnings("rawtypes")
-public final class ProductMutator extends SerializingMutator<Object[]> {
+public class ProductMutator extends SerializingMutator<Object[]> {
 
   private final InPlaceProductMutator mutator;
   private final int length;
 
-  ProductMutator(SerializingMutator[] mutators) {
+  /** Subclasses may sample related components together without changing their serialized form. */
+  protected ProductMutator(SerializingMutator<?>... mutators) {
     this.mutator = new InPlaceProductMutator(mutators);
     this.length = mutators.length;
   }
