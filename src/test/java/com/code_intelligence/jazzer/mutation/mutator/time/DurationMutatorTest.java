@@ -75,6 +75,23 @@ class DurationMutatorTest {
   }
 
   @Test
+  void canStillMutateIntoBothSecondsExtremes() {
+    Duration value = Duration.ofNanos(1);
+    for (long seconds : new long[] {Long.MIN_VALUE, Long.MAX_VALUE}) {
+      try (MockPseudoRandom prng = mockPseudoRandom(0, 2, seconds, true)) {
+        assertThat(mutator.mutate(value, prng)).isEqualTo(Duration.ofSeconds(seconds, 1));
+      }
+    }
+  }
+
+  @Test
+  void keepsTheOriginalEditWhenTheRedrawWouldUndoIt() {
+    try (MockPseudoRandom prng = mockPseudoRandom(0, 2, Long.MAX_VALUE, false, 0, 0, 0L, 0)) {
+      assertThat(mutator.mutate(Duration.ZERO, prng)).isEqualTo(Duration.ofSeconds(Long.MAX_VALUE));
+    }
+  }
+
+  @Test
   void combinesSecondsAndNanosAtUpperLimit() {
     try (MockPseudoRandom prng = mockPseudoRandom(0, 1)) {
       assertThat(mutator.crossOver(Duration.ofSeconds(Long.MAX_VALUE), Duration.ofNanos(-1), prng))

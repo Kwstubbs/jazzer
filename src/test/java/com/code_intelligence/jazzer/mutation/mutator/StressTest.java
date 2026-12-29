@@ -103,6 +103,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.ToLongFunction;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -852,18 +853,26 @@ public class StressTest {
             "Duration",
             true,
             all(
-                distinctElementsRatio(0.30),
+                distinctElementsRatio(0.70),
+                mostlyConvertible(value -> ((Duration) value).toNanos()),
                 contains(
                     Duration.ofSeconds(Long.MIN_VALUE),
                     Duration.ZERO,
                     Duration.ofSeconds(Long.MAX_VALUE, 999_999_999))),
-            manyDistinctElements()),
+            all(
+                distinctElementsRatio(0.80),
+                mostlyConvertible(value -> ((Duration) value).toNanos()))),
         arguments(
             new TypeHolder<@NotNull Instant>() {}.annotatedType(),
             "Instant",
             true,
-            all(distinctElementsRatio(0.30), contains(Instant.MIN, Instant.EPOCH, Instant.MAX)),
-            manyDistinctElements()),
+            all(
+                distinctElementsRatio(0.60),
+                mostlyConvertible(value -> ((Instant) value).toEpochMilli()),
+                contains(Instant.MIN, Instant.EPOCH, Instant.MAX)),
+            all(
+                distinctElementsRatio(0.80),
+                mostlyConvertible(value -> ((Instant) value).toEpochMilli()))),
         arguments(
             new TypeHolder<@NotNull @InRange(min = 0) Long>() {}.annotatedType(),
             "Long",
@@ -1380,6 +1389,28 @@ public class StressTest {
 
   private static CloseableConsumer manyDistinctElements() {
     return distinctElementsRatio(MANY_DISTINCT_ELEMENTS_RATIO);
+  }
+
+  private static CloseableConsumer mostlyConvertible(ToLongFunction<Object> conversion) {
+    return new CloseableConsumer() {
+      private int total;
+      private int overflows;
+
+      @Override
+      public void accept(Object value) {
+        total++;
+        try {
+          long unused = conversion.applyAsLong(value);
+        } catch (ArithmeticException overflow) {
+          overflows++;
+        }
+      }
+
+      @Override
+      public void close() {
+        assertThat((double) overflows / total).isLessThan(0.25);
+      }
+    };
   }
 
   /**

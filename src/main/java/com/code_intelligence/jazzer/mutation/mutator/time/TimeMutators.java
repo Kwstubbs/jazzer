@@ -16,21 +16,25 @@
 
 package com.code_intelligence.jazzer.mutation.mutator.time;
 
-import static com.code_intelligence.jazzer.mutation.combinator.MutatorCombinators.mutateProduct;
-
 import com.code_intelligence.jazzer.mutation.annotation.InRange;
 import com.code_intelligence.jazzer.mutation.annotation.NotNull;
 import com.code_intelligence.jazzer.mutation.api.ExtendedMutatorFactory;
 import com.code_intelligence.jazzer.mutation.api.MutatorFactory;
+import com.code_intelligence.jazzer.mutation.api.PseudoRandom;
+import com.code_intelligence.jazzer.mutation.api.SerializingMutator;
 import com.code_intelligence.jazzer.mutation.combinator.ProductMutator;
 import com.code_intelligence.jazzer.mutation.support.TypeHolder;
 import java.lang.reflect.AnnotatedType;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.LongPredicate;
 import java.util.stream.Stream;
 
 public final class TimeMutators {
+  private static final int NANOS_PER_SECOND = 1_000_000_000;
   private static final AnnotatedType NANO_OF_SECOND_TYPE =
-      new TypeHolder<@NotNull @InRange(min = 0, max = 999_999_999) Integer>() {}.annotatedType();
+      new TypeHolder<
+          @NotNull @InRange(min = 0, max = NANOS_PER_SECOND - 1) Integer>() {}.annotatedType();
 
   private TimeMutators() {}
 
@@ -44,12 +48,59 @@ public final class TimeMutators {
         new ZonedDateTimeMutatorFactory());
   }
 
+  static Object[] randomSecondsAndNanos(PseudoRandom prng, long minSeconds, long maxSeconds) {
+    return new Object[] {prng.closedRange(minSeconds, maxSeconds), prng.indexIn(NANOS_PER_SECOND)};
+  }
+
   static Optional<ProductMutator> tryCreateSecondsAndNanos(
-      AnnotatedType secondsType, ExtendedMutatorFactory factory) {
+      AnnotatedType secondsType,
+      ExtendedMutatorFactory factory,
+      Function<PseudoRandom, Object[]> sample,
+      LongPredicate commonSeconds) {
     return factory
         .tryCreate(secondsType)
         .flatMap(
             seconds ->
-                factory.tryCreate(NANO_OF_SECOND_TYPE).map(nanos -> mutateProduct(seconds, nanos)));
+                factory
+                    .tryCreate(NANO_OF_SECOND_TYPE)
+                    .map(
+                        nanos ->
+                            new SecondsAndNanosMutator(seconds, nanos, sample, commonSeconds)));
+  }
+
+  private static final class SecondsAndNanosMutator extends ProductMutator {
+    private final Function<PseudoRandom, Object[]> sample;
+    private final LongPredicate commonSeconds;
+
+    SecondsAndNanosMutator(
+        SerializingMutator<?> seconds,
+        SerializingMutator<?> nanos,
+        Function<PseudoRandom, Object[]> sample,
+        LongPredicate commonSeconds) {
+      super(seconds, nanos);
+      this.sample = sample;
+      this.commonSeconds = commonSeconds;
+    }
+
+    @Override
+    public Object[] init(PseudoRandom prng) {
+      return sample.apply(prng);
+    }
+
+    @Override
+    public Object[] mutate(Object[] value, PseudoRandom prng) {
+      Object[] changed = super.mutate(value, prng);
+      // Keep nanos and ordinary seconds edits. Most extreme seconds edits get a new draw
+      // so that repeated mutations don't get stuck outside common conversion ranges.
+      if (!changed[0].equals(value[0])
+          && !commonSeconds.test((long) changed[0])
+          && !prng.trueInOneOutOf(10)) {
+        Object seconds = init(prng)[0];
+        if (!seconds.equals(value[0])) {
+          changed[0] = seconds;
+        }
+      }
+      return changed;
+    }
   }
 }

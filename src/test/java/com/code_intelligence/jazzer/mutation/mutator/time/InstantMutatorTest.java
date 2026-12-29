@@ -80,6 +80,15 @@ class InstantMutatorTest {
   }
 
   @Test
+  void redrawsExtremeSecondsWithoutLosingSubsecondPrecision() {
+    Instant value = Instant.ofEpochSecond(Instant.MAX.getEpochSecond(), 123_456_789);
+    try (MockPseudoRandom prng =
+        mockPseudoRandom(0, 2, Instant.MIN.getEpochSecond(), false, 0, 42L, 0)) {
+      assertThat(mutator.mutate(value, prng)).isEqualTo(Instant.ofEpochSecond(42, 123_456_789));
+    }
+  }
+
+  @Test
   void combinesSecondsAndNanosFromDifferentParents() {
     try (MockPseudoRandom prng = mockPseudoRandom(0, 1)) {
       assertThat(mutator.crossOver(Instant.ofEpochSecond(-1), Instant.MAX, prng))
